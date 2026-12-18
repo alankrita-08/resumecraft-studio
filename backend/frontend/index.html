@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Checker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="top-bar no-print">
+      <h1>AI Resume Checker</h1>
+      <p>Paste your resume, check your ATS score, review AI rewrites, and export as PDF.</p>
+    </header>
+
+    <section class="editor-panel no-print">
+      <label for="targetRole">Target Role</label>
+      <input id="targetRole" type="text" placeholder="e.g., Frontend Developer / SDE Intern" />
+
+      <label for="resumeInput">Paste Your Resume</label>
+      <textarea id="resumeInput" rows="12" placeholder="Paste your summary, skills, projects, experience, and education..."></textarea>
+
+      <div class="actions">
+        <button id="analyzeBtn" type="button">Analyze Resume</button>
+        <button id="printBtn" type="button" class="secondary" disabled>Export PDF</button>
+      </div>
+      <p id="statusMsg" class="status"></p>
+    </section>
+
+    <section id="resultSection" class="result-panel hidden">
+      <div class="score-card no-print">
+        <div>
+          <span class="label">ATS Score</span>
+          <h2 id="atsScore">--/100</h2>
+        </div>
+        <p id="summaryText"></p>
+      </div>
+
+      <div class="feedback-grid no-print">
+        <div class="card">
+          <h3>Missing Keywords</h3>
+          <ul id="keywordsList"></ul>
+        </div>
+        <div class="card">
+          <h3>Key Improvements</h3>
+          <ul id="improvementsList"></ul>
+        </div>
+      </div>
+
+      <div class="preview-card">
+        <div class="preview-header no-print">
+          <h3>AI-Improved Resume Preview</h3>
+        </div>
+        <pre id="improvedPreview" class="resume-sheet"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
