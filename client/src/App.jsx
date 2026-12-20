@@ -81,16 +81,50 @@ export default function App() {
   const [targetRole, setTargetRole] = useState("Frontend Engineer");
   const [jobDescription, setJobDescription] = useState("");
   const [resumeText, setResumeText] = useState(SAMPLE_RESUME);
+  const [uploadedFileName, setUploadedFileName] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [isEditingDraft, setIsEditingDraft] = useState(false);
   const [result, setResult] = useState(null);
 
+  async function handleFileUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError("");
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("http://localhost:5000/api/extract-resume", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to extract text from file.");
+      }
+
+      setResumeText(data.text || "");
+      setUploadedFileName(file.name);
+      setResult(null);
+    } catch (err) {
+      setError(err.message || "Could not read uploaded file.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  }
+
   async function handleAnalyze(e) {
     e.preventDefault();
     if (!resumeText.trim()) {
-      setError("Please paste your resume content before running an analysis.");
+      setError("Please paste your resume content or upload a file first.");
       return;
     }
 
@@ -157,7 +191,9 @@ export default function App() {
           <span className="pro-logo">RC</span>
           <div>
             <div className="pro-title">ResumeCraft Pro</div>
-            <div className="pro-subtitle">ATS Diagnostics • Role & JD Matching • Printable Resume Sheet</div>
+            <div className="pro-subtitle">
+              ATS Diagnostics • Role &amp; JD Matching • Printable Resume Sheet
+            </div>
           </div>
         </div>
 
@@ -169,7 +205,10 @@ export default function App() {
           <button
             type="button"
             className="btn-ghost"
-            onClick={() => setResumeText(SAMPLE_RESUME)}
+            onClick={() => {
+              setResumeText(SAMPLE_RESUME);
+              setUploadedFileName("");
+            }}
           >
             Sample Resume
           </button>
@@ -179,6 +218,7 @@ export default function App() {
             onClick={() => {
               setResumeText("");
               setJobDescription("");
+              setUploadedFileName("");
               setResult(null);
               setError("");
             }}
@@ -192,8 +232,8 @@ export default function App() {
         <div className="pro-intro-main">
           <h1>Precision ATS evaluation and tailored resume rewriting.</h1>
           <p>
-            Benchmark your resume against target roles or job descriptions, identify missing
-            keywords, refine the rewritten draft, and export a clean single-page PDF.
+            Upload a PDF, DOCX, or TXT resume, benchmark it against target roles or job
+            descriptions, spot keyword gaps, and export a clean single-page PDF.
           </p>
         </div>
 
@@ -219,9 +259,26 @@ export default function App() {
           <div className="pro-card-top">
             <div>
               <span className="eyebrow">Input</span>
-              <h2>Role, JD & Resume</h2>
+              <h2>Role, JD &amp; Resume</h2>
             </div>
             <span className="metric-pill">{wordCount} words</span>
+          </div>
+
+          <div className="upload-strip">
+            <label htmlFor="resumeFile" className="upload-trigger">
+              <span>{uploading ? "Extracting text..." : "Upload PDF / DOCX / TXT"}</span>
+              <input
+                id="resumeFile"
+                type="file"
+                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                onChange={handleFileUpload}
+                disabled={uploading}
+                hidden
+              />
+            </label>
+            <span className="upload-meta">
+              {uploadedFileName ? `Loaded: ${uploadedFileName}` : "Max 5 MB • Auto-fills text"}
+            </span>
           </div>
 
           <div className="pro-field">
@@ -252,7 +309,7 @@ export default function App() {
             <label htmlFor="resumeInput">Resume Content</label>
             <textarea
               id="resumeInput"
-              rows="12"
+              rows="11"
               value={resumeText}
               onChange={(e) => setResumeText(e.target.value)}
               placeholder="Paste contact details, summary, experience/projects, skills, and education..."
@@ -261,7 +318,11 @@ export default function App() {
 
           {error && <div className="pro-alert">{error}</div>}
 
-          <button type="submit" className="btn-accent pro-submit" disabled={loading}>
+          <button
+            type="submit"
+            className="btn-accent pro-submit"
+            disabled={loading || uploading}
+          >
             {loading ? "Analyzing & Rewriting..." : "Analyze & Generate Draft"}
           </button>
         </form>
@@ -269,12 +330,12 @@ export default function App() {
         <section className="pro-card pro-output-col">
           {!result && !loading && (
             <div className="pro-empty no-print">
-              <div className="pro-empty-tag">ATS & Rewrite Studio</div>
+              <div className="pro-empty-tag">ATS &amp; Rewrite Studio</div>
               <h3>Run an analysis to inspect your score and resume draft</h3>
               <p>
-                Enter your target role and resume on the left, then select{" "}
-                <strong>Analyze & Generate Draft</strong> to view keyword gaps, improvement notes, and a
-                print-ready resume sheet.
+                Upload a resume file or edit your text on the left, then select{" "}
+                <strong>Analyze &amp; Generate Draft</strong> to view keyword gaps, improvement notes,
+                and a print-ready resume sheet.
               </p>
             </div>
           )}

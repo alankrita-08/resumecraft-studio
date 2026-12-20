@@ -245,6 +245,41 @@ body {
   border-radius: 999px;
 }
 
+.upload-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface-alt);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.upload-trigger {
+  display: inline-flex;
+  align-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border: 1px solid #bfdbfe;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.upload-trigger:hover {
+  background: #dbeafe;
+}
+
+.upload-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
 .pro-field {
   margin-bottom: 14px;
 }

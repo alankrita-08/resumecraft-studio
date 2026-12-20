@@ -1,13 +1,24 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import multer from "multer";
+import mammoth from "mammoth";
+import { createRequire } from "module";
 import { GoogleGenAI } from "@google/genai";
 
 dotenv.config();
 
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+});
 
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
@@ -29,6 +40,33 @@ function extractJsonSafely(text) {
     }
     throw new Error("Model returned invalid JSON format.");
   }
+}
+
+async function extractPdfText(buffer) {
+  if (typeof pdfParse === "function") {
+    const parsed = await pdfParse(buffer);
+    return parsed?.text || "";
+  }
+
+  const PDFParseClass = pdfParse?.PDFParse || pdfParse?.default?.PDFParse;
+  if (typeof PDFParseClass === "function") {
+    const parser = new PDFParseClass({ data: new Uint8Array(buffer) });
+    try {
+      const result = await parser.getText();
+      return result?.text || "";
+    } finally {
+      if (typeof parser.destroy === "function") {
+        await parser.destroy();
+      }
+    }
+  }
+
+  if (typeof pdfParse?.default === "function") {
+    const parsed = await pdfParse.default(buffer);
+    return parsed?.text || "";
+  }
+
+  throw new Error("Unsupported pdf-parse export format in backend.");
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,6 +102,49 @@ async function generateWithRetry(prompt, retries = 3) {
   }
   throw lastError;
 }
+
+app.post("/api/extract-resume", upload.single("file"), async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ error: "Please upload a PDF, DOCX, or TXT file." });
+    }
+
+    const name = (file.originalname || "").toLowerCase();
+    let text = "";
+
+    if (name.endsWith(".pdf") || file.mimetype === "application/pdf") {
+      text = await extractPdfText(file.buffer);
+    } else if (
+      name.endsWith(".docx") ||
+      file.mimetype ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ) {
+      const parsed = await mammoth.extractRawText({ buffer: file.buffer });
+      text = parsed.value || "";
+    } else if (name.endsWith(".txt") || file.mimetype.startsWith("text/")) {
+      text = file.buffer.toString("utf-8");
+    } else {
+      return res.status(400).json({
+        error: "Unsupported file format. Please upload PDF, DOCX, or TXT.",
+      });
+    }
+
+    const cleanedText = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (!cleanedText) {
+      return res.status(400).json({
+        error: "Could not extract readable text from this file.",
+      });
+    }
+
+    return res.json({ text: cleanedText });
+  } catch (err) {
+    console.error("Error extracting resume:", err);
+    return res.status(500).json({
+      error: err?.message || "Failed to extract text from file.",
+    });
+  }
+});
 
 app.post("/api/analyze-resume", async (req, res) => {
   try {
